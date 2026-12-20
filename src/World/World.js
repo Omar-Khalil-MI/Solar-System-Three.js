@@ -1,6 +1,6 @@
 import { createCamera } from './components/camera.js';
 import { createScene } from './components/scene.js';
-import { createSkybox } from './components/skybox.js';
+import { loadSkybox } from './components/skybox.js';
 import { createLights } from './components/lights.js';
 import { createSun } from './components/sun.js';
 import { createMoon } from './components/moon.js';
@@ -26,7 +26,6 @@ class World {
     container.append(renderer.domElement);
 
     const controls = createControls(camera, renderer.domElement, PLANET_RADIUS);
-    scene.background = createSkybox();
 
     const { ambient, sunLight } = createLights(PLANET_RADIUS);
     const sun = createSun(sunLight, PLANET_RADIUS);
@@ -41,7 +40,8 @@ class World {
   }
 
   async init() {
-    // Models and textures are loaded here in later parts.
+    // Async assets: textures now, models in later parts.
+    scene.background = await loadSkybox();
   }
 
   render() {
