@@ -4,18 +4,18 @@ import { loadSkybox } from './components/skybox.js';
 import { createLights } from './components/lights.js';
 import { createSun } from './components/sun.js';
 import { createMoon } from './components/moon.js';
-import { createPlanet } from './components/planet.js';
+import { loadPlanet } from './components/planet.js';
+import { loadSea } from './components/sea.js';
 
 import { createRenderer } from './systems/renderer.js';
 import { createControls } from './systems/controls.js';
 import { createGui } from './systems/gui.js';
 import { Loop } from './systems/Loop.js';
 import { Resizer } from './systems/Resizer.js';
+import { PLANET_RADIUS } from './utils/terrain.js';
 
 // Module-scoped: private to the World, cannot be reached from main.js.
-let camera, scene, renderer, loop;
-
-export const PLANET_RADIUS = 10;
+let camera, scene, renderer, loop, sun;
 
 class World {
   constructor(container) {
@@ -26,22 +26,26 @@ class World {
     container.append(renderer.domElement);
 
     const controls = createControls(camera, renderer.domElement, PLANET_RADIUS);
-
     const { ambient, sunLight } = createLights(PLANET_RADIUS);
-    const sun = createSun(sunLight, PLANET_RADIUS);
+    sun = createSun(sunLight, PLANET_RADIUS);
     const moon = createMoon(PLANET_RADIUS);
-    const planet = createPlanet(PLANET_RADIUS);
 
-    scene.add(ambient, sunLight, sunLight.target, sun, moon, planet);
+    scene.add(ambient, sunLight, sunLight.target, sun, moon);
     loop.updatables.push(controls, sun, moon);
 
-    createGui({ sun });
     new Resizer(container, camera, renderer);
   }
 
+  // Everything that needs files (textures, later models) loads here.
   async init() {
-    // Async assets: textures now, models in later parts.
-    scene.background = await loadSkybox();
+    const skybox = await loadSkybox();
+    scene.background = skybox;
+
+    const [planet, sea] = await Promise.all([loadPlanet(), loadSea(sun, skybox)]);
+    scene.add(planet, sea);
+    loop.updatables.push(sea);
+
+    createGui({ sun, sea });
   }
 
   render() {

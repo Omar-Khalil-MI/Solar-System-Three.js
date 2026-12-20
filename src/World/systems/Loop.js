@@ -1,6 +1,7 @@
-import { Clock } from 'three';
+import { Timer } from 'three';
 
-const clock = new Clock();
+const timer = new Timer();
+timer.connect(document); // pauses time while the tab is hidden
 
 // The animation loop. Every object in `updatables` has a tick(delta) method
 // that is called once per frame with the seconds since the last frame,
@@ -14,8 +15,8 @@ class Loop {
   }
 
   start() {
-    clock.start();
-    this.renderer.setAnimationLoop(() => {
+    this.renderer.setAnimationLoop((timestamp) => {
+      timer.update(timestamp);
       this.tick();
       this.renderer.render(this.scene, this.camera);
     });
@@ -26,7 +27,7 @@ class Loop {
   }
 
   tick() {
-    const delta = Math.min(clock.getDelta(), 0.1); // avoid jumps after tab switch
+    const delta = Math.min(timer.getDelta(), 0.1); // avoid jumps after tab switch
     for (const object of this.updatables) object.tick(delta);
   }
 }
