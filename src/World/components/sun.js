@@ -1,6 +1,6 @@
 import {
   AdditiveBlending, CanvasTexture, Group, Mesh, MeshBasicMaterial,
-  SphereGeometry, Sprite, SpriteMaterial, Vector3,
+  SphereGeometry, Sprite, SpriteMaterial, SRGBColorSpace, TextureLoader, Vector3,
 } from 'three';
 
 function glowTexture() {
@@ -27,10 +27,17 @@ export function createSun(sunLight, planetRadius) {
   const DISTANCE = planetRadius * 30;
   const LIGHT_DISTANCE = planetRadius * 4; // keeps the shadow camera tight
 
+  // Unlit (MeshBasicMaterial): the sun is the light source, so it should not
+  // be shaded. The texture is wrapped around the sphere by its UVs.
+  const surface = new TextureLoader().load(`${import.meta.env.BASE_URL}textures/sun.jpg`);
+  surface.colorSpace = SRGBColorSpace;
   const ball = new Mesh(
-    new SphereGeometry(planetRadius * 1.5, 32, 16),
-    new MeshBasicMaterial({ color: 0xffe2a8, toneMapped: false }),
+    new SphereGeometry(planetRadius * 1.5, 48, 24),
+    new MeshBasicMaterial({ map: surface, color: 0xfff0d0, toneMapped: false }),
   );
+  // Brighter than white (the scene renders to a half-float target, which
+  // keeps values above 1) so the sun looks hot rather than painted.
+  ball.material.color.multiplyScalar(1.6);
   const glow = new Sprite(new SpriteMaterial({
     map: glowTexture(), blending: AdditiveBlending, depthWrite: false, toneMapped: false,
   }));
@@ -45,6 +52,7 @@ export function createSun(sunLight, planetRadius) {
 
   sun.tick = (delta) => {
     sun.angle += sun.speed * delta;
+    ball.rotation.y += 0.05 * delta; // slow spin so the surface moves
     sun.direction.set(Math.cos(sun.angle), Math.sin(TILT), Math.sin(sun.angle)).normalize();
     sun.position.copy(sun.direction).multiplyScalar(DISTANCE);
     sunLight.position.copy(sun.direction).multiplyScalar(LIGHT_DISTANCE);

@@ -6,34 +6,39 @@ import { createSun } from './components/sun.js';
 import { createMoon } from './components/moon.js';
 import { loadPlanet } from './components/planet.js';
 import { loadSea } from './components/sea.js';
+import { createAtmosphere } from './components/atmosphere.js';
 
 import { createRenderer } from './systems/renderer.js';
 import { createControls } from './systems/controls.js';
 import { createGui } from './systems/gui.js';
+import { Composer } from './systems/Composer.js';
 import { Loop } from './systems/Loop.js';
 import { Resizer } from './systems/Resizer.js';
 import { PLANET_RADIUS } from './utils/terrain.js';
 
 // Module-scoped: private to the World, cannot be reached from main.js.
-let camera, scene, renderer, loop, sun;
+let camera, scene, renderer, composer, loop, sun, atmosphere;
 
 class World {
   constructor(container) {
     camera = createCamera();
     scene = createScene();
     renderer = createRenderer();
-    loop = new Loop(camera, scene, renderer);
     container.append(renderer.domElement);
 
     const controls = createControls(camera, renderer.domElement, PLANET_RADIUS);
     const { ambient, sunLight } = createLights(PLANET_RADIUS);
     sun = createSun(sunLight, PLANET_RADIUS);
     const moon = createMoon(PLANET_RADIUS);
+    atmosphere = createAtmosphere(sun, camera);
+
+    composer = new Composer(renderer, scene, camera, atmosphere.material);
+    loop = new Loop(renderer, () => composer.render());
 
     scene.add(ambient, sunLight, sunLight.target, sun, moon);
     loop.updatables.push(controls, sun, moon);
 
-    new Resizer(container, camera, renderer);
+    new Resizer(container, camera, renderer, composer);
   }
 
   // Everything that needs files (textures, later models) loads here.
@@ -45,11 +50,11 @@ class World {
     scene.add(planet, sea);
     loop.updatables.push(sea);
 
-    createGui({ sun, sea });
+    createGui({ sun, sea, atmosphere });
   }
 
   render() {
-    renderer.render(scene, camera);
+    composer.render();
   }
 
   start() {

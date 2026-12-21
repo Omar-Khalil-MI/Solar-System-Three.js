@@ -7,10 +7,9 @@ timer.connect(document); // pauses time while the tab is hidden
 // that is called once per frame with the seconds since the last frame,
 // so movement speed does not depend on the monitor's frame rate.
 class Loop {
-  constructor(camera, scene, renderer) {
-    this.camera = camera;
-    this.scene = scene;
+  constructor(renderer, draw) {
     this.renderer = renderer;
+    this.draw = draw; // what to render each frame (the Composer)
     this.updatables = [];
   }
 
@@ -18,7 +17,7 @@ class Loop {
     this.renderer.setAnimationLoop((timestamp) => {
       timer.update(timestamp);
       this.tick();
-      this.renderer.render(this.scene, this.camera);
+      this.draw();
     });
   }
 

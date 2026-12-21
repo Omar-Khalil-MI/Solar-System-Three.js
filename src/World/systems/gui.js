@@ -1,11 +1,17 @@
 import GUI from 'lil-gui';
 
-export function createGui({ sun, sea }) {
+export function createGui({ sun, sea, atmosphere }) {
   const gui = new GUI({ title: 'Tiny Planet' });
   gui.add(sun, 'speed', -0.5, 0.5, 0.01).name('sun speed');
 
   const water = gui.addFolder('Water');
   const u = sea.material.uniforms;
   water.add(u.uWaveScale, 'value', 0, 3, 0.05).name('wave height');
+
+  const air = gui.addFolder('Atmosphere');
+  const a = atmosphere.material.uniforms;
+  air.add(a.uEnabled, 'value').name('show');
+  air.add(a.uDensity, 'value', 0, 4, 0.05).name('density');
+  air.add(a.uSunIntensity, 'value', 0, 60, 1).name('sun intensity');
   return gui;
 }
