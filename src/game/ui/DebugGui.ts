@@ -1,6 +1,11 @@
 import GUI from 'lil-gui';
+import type { Sun } from '@game/components/Sun';
+import type { Sea } from '@game/components/Sea';
+import type { Atmosphere } from '@game/components/Atmosphere';
 
-export function createGui({ sun, sea, atmosphere }) {
+export function createDebugGui({ sun, sea, atmosphere }: {
+  sun: Sun; sea: Sea; atmosphere: Atmosphere;
+}): GUI {
   const gui = new GUI({ title: 'Tiny Planet' });
   gui.add(sun, 'speed', -0.5, 0.5, 0.01).name('sun speed');
 

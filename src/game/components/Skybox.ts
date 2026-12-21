@@ -1,9 +1,9 @@
-import { CubeTextureLoader, SRGBColorSpace } from 'three';
+import { CubeTextureLoader, SRGBColorSpace, type CubeTexture } from 'three';
 
 // Skybox = a cube map: six square images, one per face of a huge cube around
 // the camera (+x, -x, +y, -y, +z, -z). Set as scene.background, three.js
 // draws it behind everything, and it never moves closer as the camera moves.
-export async function loadSkybox() {
+export async function loadSkybox(): Promise<CubeTexture> {
   const loader = new CubeTextureLoader();
   loader.setPath(`${import.meta.env.BASE_URL}textures/skybox/`);
   const texture = await loader.loadAsync([

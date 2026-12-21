@@ -1,12 +1,19 @@
 import {
   BufferAttribute, DodecahedronGeometry, Group, Mesh, MeshStandardMaterial,
-  RepeatWrapping, SRGBColorSpace, SphereGeometry, TextureLoader, Vector3,
+  RepeatWrapping, SRGBColorSpace, SphereGeometry, TextureLoader, Vector3, type Texture,
 } from 'three';
-import { PLANET_RADIUS, SPHERE_SEGMENTS, terrainHeight } from '../utils/terrain.js';
-import { placeOnPlanet } from '../utils/placeOnPlanet.js';
+import { PLANET_RADIUS, SPHERE_SEGMENTS, terrainHeight } from '@game/world/Terrain';
+import { placeOnPlanet } from '@game/world/placeOnPlanet';
 
+export class Planet {
+  private constructor(public readonly object: Group) {}
 
-async function loadTexture(loader, file) {
+  public static async load(): Promise<Planet> {
+    return new Planet(await buildPlanet());
+  }
+}
+
+async function loadTexture(loader: TextureLoader, file: string): Promise<Texture> {
   const t = await loader.loadAsync(`${import.meta.env.BASE_URL}textures/${file}`);
   t.colorSpace = SRGBColorSpace;
   t.wrapS = t.wrapT = RepeatWrapping;
@@ -17,7 +24,7 @@ async function loadTexture(loader, file) {
 // The ground: a sphere whose vertices are pushed in or out by terrainHeight().
 // Each vertex also stores its height, and the fragment shader blends
 // sand (near the water line) into grass (higher up).
-export async function loadPlanet() {
+async function buildPlanet(): Promise<Group> {
   const loader = new TextureLoader();
   const [grass, sand, rock] = await Promise.all([
     loadTexture(loader, 'grass.jpg'),

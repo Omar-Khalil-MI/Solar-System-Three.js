@@ -1,8 +1,9 @@
 import {
   BufferAttribute, Color, Mesh, RepeatWrapping, ShaderMaterial, SphereGeometry,
-  TextureLoader, Vector3,
+  TextureLoader, Vector3, type CubeTexture, type Texture,
 } from 'three';
-import { PLANET_RADIUS, SPHERE_SEGMENTS, terrainHeight } from '../utils/terrain.js';
+import type { Behaviour } from '@engine/loop/Behaviour';
+import { PLANET_RADIUS, SPHERE_SEGMENTS, terrainHeight } from '@game/world/Terrain';
 
 const vertexShader = /* glsl */ `
   uniform float uTime;
@@ -117,42 +118,53 @@ const fragmentShader = /* glsl */ `
 `;
 
 // The sea: a second sphere at sea level drawn with our own shader.
-export async function loadSea(sun, envMap) {
-  const normalMap = await new TextureLoader().loadAsync(
-    `${import.meta.env.BASE_URL}textures/waternormals.jpg`,
-  );
-  normalMap.wrapS = normalMap.wrapT = RepeatWrapping;
+export class Sea implements Behaviour {
+  public readonly object: Mesh<SphereGeometry, ShaderMaterial>;
 
-  const geometry = new SphereGeometry(PLANET_RADIUS, ...SPHERE_SEGMENTS);
-  const pos = geometry.attributes.position;
-  const depth = new Float32Array(pos.count);
-  const n = new Vector3();
-  for (let i = 0; i < pos.count; i++) {
-    depth[i] = -terrainHeight(n.fromBufferAttribute(pos, i).normalize());
+  private constructor(sunDirection: Vector3, envMap: CubeTexture, normalMap: Texture) {
+    const geometry = new SphereGeometry(PLANET_RADIUS, ...SPHERE_SEGMENTS);
+    const pos = geometry.attributes.position;
+    const depth = new Float32Array(pos.count);
+    const n = new Vector3();
+    for (let i = 0; i < pos.count; i++) {
+      depth[i] = -terrainHeight(n.fromBufferAttribute(pos, i).normalize());
+    }
+    geometry.setAttribute('aDepth', new BufferAttribute(depth, 1));
+
+    const material = new ShaderMaterial({
+      vertexShader,
+      fragmentShader,
+      transparent: true,
+      uniforms: {
+        uTime: { value: 0 },
+        uWaveScale: { value: 1 },
+        uSunDir: { value: sunDirection },          // same Vector3, updated by the sun
+        uSunColor: { value: new Color(1.0, 0.93, 0.82) },
+        uDeepColor: { value: new Color(0x0a3d6b) },
+        uShallowColor: { value: new Color(0x2fb6b0) },
+        uSkyColor: { value: new Color(0x6fa8dc) },
+        uNormalMap: { value: normalMap },
+        uEnvMap: { value: envMap },
+      },
+    });
+
+    this.object = new Mesh(geometry, material);
+    this.object.name = 'sea';
   }
-  geometry.setAttribute('aDepth', new BufferAttribute(depth, 1));
 
-  const material = new ShaderMaterial({
-    vertexShader,
-    fragmentShader,
-    transparent: true,
-    uniforms: {
-      uTime: { value: 0 },
-      uWaveScale: { value: 1 },
-      uSunDir: { value: sun.direction },          // same Vector3, updated by the sun
-      uSunColor: { value: new Color(1.0, 0.93, 0.82) },
-      uDeepColor: { value: new Color(0x0a3d6b) },
-      uShallowColor: { value: new Color(0x2fb6b0) },
-      uSkyColor: { value: new Color(0x6fa8dc) },
-      uNormalMap: { value: normalMap },
-      uEnvMap: { value: envMap },
-    },
-  });
+  public static async load(sunDirection: Vector3, envMap: CubeTexture): Promise<Sea> {
+    const normalMap = await new TextureLoader().loadAsync(
+      `${import.meta.env.BASE_URL}textures/waternormals.jpg`,
+    );
+    normalMap.wrapS = normalMap.wrapT = RepeatWrapping;
+    return new Sea(sunDirection, envMap, normalMap);
+  }
 
-  const sea = new Mesh(geometry, material);
-  sea.name = 'sea';
-  sea.tick = (delta) => {
-    material.uniforms.uTime.value += delta;
-  };
-  return sea;
+  public get material(): ShaderMaterial {
+    return this.object.material;
+  }
+
+  public update(dt: number): void {
+    this.material.uniforms.uTime.value += dt;
+  }
 }

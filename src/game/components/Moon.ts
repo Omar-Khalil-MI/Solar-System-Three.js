@@ -1,33 +1,38 @@
-import { Mesh, MeshStandardMaterial, Object3D, SphereGeometry, SRGBColorSpace, TextureLoader } from 'three';
+import {
+  Mesh, MeshStandardMaterial, Object3D, SphereGeometry, SRGBColorSpace, TextureLoader,
+} from 'three';
+import type { Behaviour } from '@engine/loop/Behaviour';
 
 // Moon = mesh offset from an invisible pivot at the planet centre.
 // Rotating the pivot makes the moon orbit (scene-graph hierarchy).
-export function createMoon(planetRadius) {
-  const pivot = new Object3D();
-  pivot.name = 'moonPivot';
-  pivot.rotation.z = 0.25; // tilted orbit
+export class Moon implements Behaviour {
+  public readonly object = new Object3D(); // the pivot
+  private readonly mesh: Mesh;
 
-  const loader = new TextureLoader();
-  const surface = loader.load(`${import.meta.env.BASE_URL}textures/moon.jpg`);
-  surface.colorSpace = SRGBColorSpace;
-  surface.anisotropy = 8;
-  // The same picture as a bump map: darker = lower, so craters get relief
-  // from the sun's direction. (Bump maps are read as plain data, not sRGB.)
-  const bump = loader.load(`${import.meta.env.BASE_URL}textures/moon.jpg`);
+  constructor(planetRadius: number) {
+    this.object.name = 'moonPivot';
+    this.object.rotation.z = 0.25; // tilted orbit
 
-  const moon = new Mesh(
-    new SphereGeometry(planetRadius * 0.18, 64, 32),
-    new MeshStandardMaterial({ map: surface, bumpMap: bump, bumpScale: 2, roughness: 1 }),
-  );
-  moon.position.x = planetRadius * 2.1;
-  moon.castShadow = true;
-  moon.receiveShadow = true;
-  pivot.add(moon);
+    const loader = new TextureLoader();
+    const surface = loader.load(`${import.meta.env.BASE_URL}textures/moon.jpg`);
+    surface.colorSpace = SRGBColorSpace;
+    surface.anisotropy = 8;
+    // The same picture as a bump map: darker = lower, so craters get relief
+    // from the sun's direction. (Bump maps are read as plain data, not sRGB.)
+    const bump = loader.load(`${import.meta.env.BASE_URL}textures/moon.jpg`);
 
-  pivot.tick = (delta) => {
-    pivot.rotation.y += 0.15 * delta; // orbit
-    moon.rotation.y += 0.3 * delta;   // spin
-  };
+    this.mesh = new Mesh(
+      new SphereGeometry(planetRadius * 0.18, 64, 32),
+      new MeshStandardMaterial({ map: surface, bumpMap: bump, bumpScale: 2, roughness: 1 }),
+    );
+    this.mesh.position.x = planetRadius * 2.1;
+    this.mesh.castShadow = true;
+    this.mesh.receiveShadow = true;
+    this.object.add(this.mesh);
+  }
 
-  return pivot;
+  public update(dt: number): void {
+    this.object.rotation.y += 0.15 * dt; // orbit
+    this.mesh.rotation.y += 0.3 * dt;    // spin
+  }
 }

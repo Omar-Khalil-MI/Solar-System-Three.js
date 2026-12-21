@@ -6,7 +6,7 @@ import { ImprovedNoise } from 'three/addons/math/ImprovedNoise.js';
 
 export const PLANET_RADIUS = 10; // = sea level
 
-export function dirFromLatLon(lat, lon, target = new Vector3()) {
+export function dirFromLatLon(lat: number, lon: number, target = new Vector3()): Vector3 {
   return target.setFromSphericalCoords(
     1,
     MathUtils.degToRad(90 - lat), // polar angle measured from +Y
@@ -21,7 +21,7 @@ const perlin = new ImprovedNoise();
 
 // Fractal noise: several layers of Perlin noise, each twice as detailed
 // and half as strong as the one before. Gives natural, rough shapes.
-function fbm(n, scale, octaves, seed = 0) {
+function fbm(n: Vector3, scale: number, octaves: number, seed = 0): number {
   let sum = 0, amp = 0.5, freq = scale;
   for (let i = 0; i < octaves; i++) {
     sum += amp * perlin.noise(n.x * freq + seed, n.y * freq + seed, n.z * freq + seed);
@@ -32,7 +32,7 @@ function fbm(n, scale, octaves, seed = 0) {
 }
 
 // The raw shape, before hollows are filled (see below).
-function rawHeight(n) {
+function rawHeight(n: Vector3): number {
   // 1. Island mask: distance from the centre, pushed around by noise so the
   //    coast gets bays and headlands instead of a circle.
   const d = n.angleTo(ISLAND_CENTER) + fbm(n, 2.2, 4, 3.7) * 0.7;
@@ -70,17 +70,17 @@ function rawHeight(n) {
 // just above the water. (Erode then dilate = a morphological "opening".)
 
 // Mesh resolution shared by the ground and the sea, so their vertices match.
-export const SPHERE_SEGMENTS = [384, 192];
+export const SPHERE_SEGMENTS = [384, 192] as const;
 const [W, H] = SPHERE_SEGMENTS;
 const R = 3; // in grid cells (~0.16 units each): removes channels under ~1 unit wide
 
 // Same layout as three's SphereGeometry: column i goes around (u = i / W),
 // row j goes from the north pole down (v = j / H).
-function gridDir(i, j, target) {
+function gridDir(i: number, j: number, target: Vector3): Vector3 {
   const u = (i / W) * Math.PI * 2, v = (j / H) * Math.PI;
   return target.set(-Math.cos(u) * Math.sin(v), Math.cos(v), Math.sin(u) * Math.sin(v));
 }
-function gridIndex(n) {
+function gridIndex(n: Vector3): number {
   const u = Math.atan2(n.z, -n.x) / (Math.PI * 2);
   const i = ((Math.round(u * W) % W) + W) % W;
   const j = Math.round((Math.acos(MathUtils.clamp(n.y, -1, 1)) / Math.PI) * H);
@@ -88,7 +88,7 @@ function gridIndex(n) {
 }
 
 // Calls fn(k) for every grid point within R cells of (i, j), wrapping around.
-function forNeighbours(i, j, r, fn) {
+function forNeighbours(i: number, j: number, r: number, fn: (k: number) => void): void {
   for (let dj = -r; dj <= r; dj++) {
     const jj = j + dj;
     if (jj < 0 || jj > H) continue;
@@ -125,7 +125,7 @@ const hollow = new Uint8Array(W * (H + 1));
   const stack = [deepest];
   reached[deepest] = 1;
   while (stack.length) {
-    const k = stack.pop();
+    const k = stack.pop()!;
     forNeighbours(k % W, (k / W) | 0, 1, (kk) => {
       if (core[kk] && !reached[kk]) { reached[kk] = 1; stack.push(kk); }
     });
@@ -141,7 +141,7 @@ const hollow = new Uint8Array(W * (H + 1));
 
 // Height of the ground above sea level for a unit direction `n`
 // (negative = under water).
-export function terrainHeight(n) {
+export function terrainHeight(n: Vector3): number {
   const h = rawHeight(n);
   return h < 0.04 && hollow[gridIndex(n)] ? 0.04 : h;
 }

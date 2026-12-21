@@ -1,2 +1,5 @@
 html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
-#scene-container { position: absolute; inset: 0; }
+
+/* The scene container takes up the whole page. Its background matches the
+   scene's so the page does not flash while the textures load. */
+#app { position: fixed; inset: 0; background-color: black; }

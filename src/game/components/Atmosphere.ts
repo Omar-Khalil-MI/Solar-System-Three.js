@@ -1,11 +1,11 @@
-import { ShaderMaterial, Vector3 } from 'three';
-import { PLANET_RADIUS } from '../utils/terrain.js';
+import { ShaderMaterial, Vector3, type Camera } from 'three';
+import { PLANET_RADIUS } from '@game/world/Terrain';
 
 export const ATMOSPHERE_RADIUS = PLANET_RADIUS * 1.25;
 
 // Atmospheric scattering, ray-marched per pixel as a full-screen pass:
 // 1. The scene is first rendered to a texture together with its depth buffer
-//    (see systems/Composer.js). From the depth we know how far away the
+//    (see engine/render/FullScreenPass.ts). From the depth we know how far away the
 //    visible surface is at this pixel: ground, sea, moon, or nothing (space).
 // 2. Shoot a ray from the camera through this pixel and walk along the part
 //    that is inside the atmosphere shell, stopping at that surface.
@@ -138,30 +138,38 @@ const vertexShader = /* glsl */ `
 `;
 
 // The atmosphere is not an object in the scene: it is a material for a
-// full-screen pass that runs after the scene is drawn (see Composer).
-export function createAtmosphere(sun, camera) {
-  const material = new ShaderMaterial({
-    vertexShader,
-    fragmentShader,
-    depthTest: false,
-    depthWrite: false,
-    uniforms: {
-      tScene: { value: null },     // set by the Composer
-      tDepth: { value: null },
-      uInvProjection: { value: camera.projectionMatrixInverse },
-      uCameraWorld: { value: camera.matrixWorld },
-      uCameraPos: { value: camera.position },
-      uEnabled: { value: true },
-      uSunDir: { value: sun.direction },
-      uSunIntensity: { value: 16 },
-      uPlanetRadius: { value: PLANET_RADIUS },
-      uAtmosphereRadius: { value: ATMOSPHERE_RADIUS },
-      uRayleigh: { value: new Vector3(0.025, 0.06, 0.145) }, // ~ 1/wavelength^4
-      uMie: { value: 0.03 },
-      uRayleighHeight: { value: 0.55 },
-      uMieHeight: { value: 0.25 },
-      uDensity: { value: 1 },
-    },
-  });
-  return { material };
+// full-screen pass that runs after the scene is drawn: hand `material` to
+// RendererService.setPostPass().
+export class Atmosphere {
+  public readonly material: ShaderMaterial;
+
+  constructor(sunDirection: Vector3, camera: Camera) {
+    this.material = new ShaderMaterial({
+      vertexShader,
+      fragmentShader,
+      depthTest: false,
+      depthWrite: false,
+      uniforms: {
+        tScene: { value: null },     // set by FullScreenPass
+        tDepth: { value: null },
+        uInvProjection: { value: camera.projectionMatrixInverse },
+        uCameraWorld: { value: camera.matrixWorld },
+        uCameraPos: { value: camera.position },
+        uEnabled: { value: true },
+        uSunDir: { value: sunDirection }, // same Vector3, updated by the sun
+        uSunIntensity: { value: 16 },
+        uPlanetRadius: { value: PLANET_RADIUS },
+        uAtmosphereRadius: { value: ATMOSPHERE_RADIUS },
+        uRayleigh: { value: new Vector3(0.025, 0.06, 0.145) }, // ~ 1/wavelength^4
+        uMie: { value: 0.03 },
+        uRayleighHeight: { value: 0.55 },
+        uMieHeight: { value: 0.25 },
+        uDensity: { value: 1 },
+      },
+    });
+  }
+
+  public dispose(): void {
+    this.material.dispose();
+  }
 }
